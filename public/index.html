@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Vault</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;}
+.app{display:flex;height:100vh;}
+.sidebar{width:210px;background:#fff;border-right:1px solid #e5e5e5;padding:1rem;display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+.logo{font-size:15px;font-weight:600;padding:.5rem 0 1rem;border-bottom:1px solid #e5e5e5;margin-bottom:.5rem;}
+.nav-item{padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:#555;display:flex;align-items:center;gap:8px;}
+.nav-item:hover{background:#f5f5f5;color:#1a1a1a;}
+.nav-item.active{background:#f0eeff;color:#4a3fa0;font-weight:500;}
+.nav-badge{background:#e24b4a;color:#fff;font-size:10px;padding:1px 6px;border-radius:20px;margin-left:auto;}
+.main{flex:1;overflow-y:auto;padding:1.5rem;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;}
+.page-title{font-size:18px;font-weight:600;}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;}
+.badge-admin{background:#ede9ff;color:#4a3fa0;}
+.badge-user{background:#e0f5ee;color:#0a6644;}
+.btn{padding:7px 14px;border-radius:8px;font-size:13px;cursor:pointer;border:1px solid #ddd;background:#fff;color:#1a1a1a;font-family:inherit;}
+.btn:hover{background:#f5f5f5;}
+.btn-primary{background:#534AB7;color:white;border-color:#534AB7;}
+.btn-primary:hover{background:#3c3489;}
+.btn-success{background:#e0f5ee;color:#0a6644;border-color:#9fe1cb;}
+.btn-danger{background:#fff0f0;color:#a32d2d;border-color:#f7c1c1;}
+.btn-warning{background:#fffbe6;color:#7a5a00;border-color:#ffe58f;}
+.btn-sm{padding:4px 10px;font-size:12px;}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px;}
+.card:hover{border-color:#ccc;}
+.team-card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1rem 1.25rem;margin-bottom:10px;}
+.team-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.team-name{font-size:15px;font-weight:600;}
+.team-members{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.member-chip{display:flex;align-items:center;gap:6px;background:#f5f5f5;border-radius:20px;padding:4px 10px;font-size:12px;}
+.pw-row{display:flex;align-items:center;gap:12px;}
+.pw-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.pw-info{flex:1;min-width:0;}
+.pw-name{font-size:14px;font-weight:500;}
+.pw-username{font-size:12px;color:#777;margin-top:2px;}
+.pw-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.pw-pass{font-family:monospace;font-size:13px;color:#555;background:#f5f5f5;padding:3px 10px;border-radius:6px;cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pw-pass:hover{background:#ede9ff;color:#4a3fa0;}
+.share-tag{display:inline-flex;align-items:center;background:#f0f0f0;border-radius:20px;padding:2px 8px;font-size:11px;color:#555;margin:2px;}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:500;flex-shrink:0;}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem;}
+.stat-card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1rem;text-align:center;}
+.stat-num{font-size:26px;font-weight:600;color:#534AB7;}
+.stat-label{font-size:12px;color:#777;margin-top:4px;}
+.user-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0;}
+.user-row:last-child{border-bottom:none;}
+.pending-row{display:flex;align-items:center;gap:12px;padding:12px;background:#fffbe6;border-radius:10px;margin-bottom:8px;border:1px solid #ffe58f;}
+input,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #ddd;font-size:13px;font-family:inherit;background:#fff;color:#1a1a1a;outline:none;}
+input:focus,select:focus{border-color:#534AB7;}
+.form-row{margin-bottom:12px;}
+.form-label{font-size:12px;color:#555;margin-bottom:5px;display:block;}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:100;}
+.modal{background:#fff;border-radius:12px;padding:1.5rem;width:360px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.12);}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:1rem;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;}
+.empty-state{text-align:center;padding:3rem;color:#999;font-size:14px;}
+.empty-icon{font-size:40px;margin-bottom:1rem;}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1a1a1a;color:white;padding:10px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity 0.25s;pointer-events:none;}
+.toast.show{opacity:1;}
+.auth-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#f5f5f5;}
+.auth-box{background:#fff;border-radius:14px;padding:2rem;width:380px;border:1px solid #e5e5e5;}
+.auth-tabs{display:flex;margin-bottom:1.5rem;border:1px solid #e5e5e5;border-radius:8px;overflow:hidden;}
+.auth-tab{flex:1;padding:8px;text-align:center;font-size:13px;cursor:pointer;background:#f5f5f5;color:#555;}
+.auth-tab.active{background:#534AB7;color:#fff;font-weight:500;}
+.err{font-size:12px;color:#a32d2d;background:#fff0f0;padding:8px 10px;border-radius:6px;margin-bottom:10px;display:none;}
+.success-msg{font-size:12px;color:#0a6644;background:#e0f5ee;padding:10px;border-radius:6px;margin-bottom:10px;display:none;}
+.user-check{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0f0f0;}
+.user-check:last-child{border-bottom:none;}
+.user-check input[type=checkbox]{width:16px;height:16px;accent-color:#534AB7;flex-shrink:0;}
+.sidebar-user{padding:10px;border-top:1px solid #e5e5e5;margin-top:auto;}
+.sidebar-user .uname{font-size:13px;font-weight:500;}
+.sidebar-user .logout{font-size:12px;color:#777;cursor:pointer;margin-top:4px;}
+.sidebar-user .logout:hover{color:#a32d2d;}
+.user-actions{display:flex;gap:4px;margin-left:auto;}
+.section-sep{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.06em;padding:8px 0 4px;border-bottom:1px solid #f0f0f0;margin-bottom:4px;}
+.my-team-member{display:flex;align-items:center;gap:12px;padding:10px;background:#fff;border:1px solid #e5e5e5;border-radius:10px;margin-bottom:8px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div style="text-align:center;margin-bottom:1.5rem;">
+        <div style="font-size:40px;">🔐</div>
+        <h1 style="font-size:20px;font-weight:600;margin-top:8px;">Password Vault</h1>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">შესვლა</div>
+        <div class="auth-tab" id="tab-register" onclick="switchTab('register')">რეგისტრაცია</div>
+      </div>
+      <div id="login-form">
+        <div id="login-err" class="err"></div>
+        <div class="form-row"><label class="form-label">ელ-ფოსტა</label><input type="email" id="login-email" placeholder="email@company.ge"/></div>
+        <div class="form-row"><label class="form-label">პაროლი</label><input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="doLogin()">შესვლა</button>
+      </div>
+      <div id="register-form" style="display:none;">
+        <div id="reg-err" class="err"></div>
+        <div id="reg-success" class="success-msg"></div>
+        <div class="form-row"><label class="form-label">სახელი და გვარი *</label><input type="text" id="reg-name" placeholder="მაგ. გიორგი ბერიძე"/></div>
+        <div class="form-row"><label class="form-label">ელ-ფოსტა *</label><input type="email" id="reg-email" placeholder="email@company.ge"/></div>
+        <div class="form-row"><label class="form-label">პაროლი *</label><input type="password" id="reg-pass" placeholder="მინ. 6 სიმბოლო"/></div>
+        <div class="form-row"><label class="form-label">გუნდი (არასავალდებულო)</label><select id="reg-team"><option value="">— გუნდი არ ვიცი —</option></select></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:4px;" onclick="doRegister()">რეგისტრაცია</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API='';
+let token=localStorage.getItem('vault_token');
+let currentUser=JSON.parse(localStorage.getItem('vault_user')||'null');
+let allUsers=[],allPasswords=[],allPwUsers=[],showPasswords={};
+const catMap={Email:{bg:'#e3f0fd',e:'📧'},Social:{bg:'#ede9ff',e:'💬'},Work:{bg:'#e0f5ee',e:'💼'},Finance:{bg:'#faeeda',e:'🏦'},Server:{bg:'#fde8e0',e:'🖥️'},Database:{bg:'#fce8f0',e:'🗄️'},Other:{bg:'#f0f0f0',e:'🔑'}};
+
+function showToast(msg,ok=true){const t=document.getElementById('toast');t.textContent=msg;t.style.background=ok?'#1a1a1a':'#a32d2d';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+async function api(method,path,body){
+  const res=await fetch(API+'/api'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+  const data=await res.json();if(!res.ok)throw new Error(data.error||'შეცდომა');return data;
+}
+
+function switchTab(tab){
+  document.getElementById('tab-login').classList.toggle('active',tab==='login');
+  document.getElementById('tab-register').classList.toggle('active',tab==='register');
+  document.getElementById('login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display=tab==='register'?'block':'none';
+  if(tab==='register')loadRegTeams();
+}
+
+async function loadRegTeams(){
+  try{const teams=await api('GET','/auth/teams');const sel=document.getElementById('reg-team');sel.innerHTML='<option value="">— გუნდი არ ვიცი —</option>';teams.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.name;sel.appendChild(o);});}catch(e){}
+}
+
+async function doLogin(){
+  const email=document.getElementById('login-email').value,pass=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-err');err.style.display='none';
+  try{const data=await api('POST','/auth/login',{email,password:pass});token=data.token;currentUser=data.user;localStorage.setItem('vault_token',token);localStorage.setItem('vault_user',JSON.stringify(currentUser));initApp();}
+  catch(e){err.style.display='block';err.textContent=e.message;}
+}
+
+async function doRegister(){
+  const name=document.getElementById('reg-name').value,email=document.getElementById('reg-email').value;
+  const password=document.getElementById('reg-pass').value,teamId=document.getElementById('reg-team').value;
+  const err=document.getElementById('reg-err'),succ=document.getElementById('reg-success');
+  err.style.display='none';succ.style.display='none';
+  try{const data=await api('POST','/auth/register',{name,email,password,teamId:teamId||null});succ.style.display='block';succ.textContent=data.message;['reg-name','reg-email','reg-pass'].forEach(id=>document.getElementById(id).value='');}
+  catch(e){err.style.display='block';err.textContent=e.message;}
+}
+
+function logout(){localStorage.clear();location.reload();}
+function getInitials(name){const p=(name||'').trim().split(' ');return p.length>=2?p[0][0]+p[1][0]:(p[0]||'?').slice(0,2);}
+const avBgs=['#ede9ff:#4a3fa0','#e0f5ee:#0a6644','#fde8e0:#8a3010','#fce8f0:#7a2040','#e3f0fd:#0a4480','#eaf5de:#1f5a0a','#faeeda:#5a3a08'];
+function avStyle(id){const c=avBgs[id%avBgs.length].split(':');return`background:${c[0]};color:${c[1]};`;}
+
+async function initApp(){
+  const isAdmin=currentUser.role==='admin';
+  let pendingCount=0;
+  if(isAdmin){try{const p=await api('GET','/users/pending');pendingCount=p.length;}catch(e){}}
+  document.getElementById('app').innerHTML=`
+  <div class="sidebar">
+    <div class="logo">🔐 Vault</div>
+    <div class="section-sep">მთავარი</div>
+    <div class="nav-item active" id="nav-passwords" onclick="showPage('passwords')">🔑 პაროლები</div>
+    <div class="nav-item" id="nav-shared" onclick="showPage('shared')">🔗 გაზიარებული</div>
+    <div class="nav-item" id="nav-myteam" onclick="showPage('myteam')">👥 ჩემი გუნდი</div>
+    ${isAdmin?`<div class="section-sep">ადმინი</div>
+    <div class="nav-item" id="nav-pending" onclick="showPage('pending')">⏳ მოლოდინში${pendingCount>0?`<span class="nav-badge">${pendingCount}</span>`:''}</div>
+    <div class="nav-item" id="nav-users" onclick="showPage('users')">👤 იუზერები</div>
+    <div class="nav-item" id="nav-teams" onclick="showPage('teams')">🏷️ გუნდები</div>`:''}
+    <div class="section-sep">პარამეტრები</div>
+    <div class="nav-item" id="nav-profile" onclick="showPage('profile')">⚙️ პაროლის შეცვლა</div>
+    <div class="sidebar-user">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="avatar" style="width:30px;height:30px;font-size:12px;${avStyle(currentUser.id)}">${getInitials(currentUser.name)}</div>
+        <div><div class="uname">${currentUser.name.split(' ')[0]}</div>
+        <span class="badge ${isAdmin?'badge-admin':'badge-user'}">${isAdmin?'ადმინი':'იუზერი'}</span></div>
+      </div>
+      <div class="logout" onclick="logout()">← გამოსვლა</div>
+    </div>
+  </div>
+  <div class="main" id="main"></div>`;
+  showPage('passwords');
+}
+
+function setNav(page){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));const el=document.getElementById('nav-'+page);if(el)el.classList.add('active');}
+
+async function showPage(page){
+  setNav(page);const main=document.getElementById('main');
+  main.innerHTML='<div style="padding:2rem;color:#999;">იტვირთება...</div>';
+  try{
+    if(page==='passwords')await renderPasswords(main);
+    else if(page==='shared')await renderShared(main);
+    else if(page==='myteam')await renderMyTeam(main);
+    else if(page==='pending')await renderPending(main);
+    else if(page==='users')await renderUsers(main);
+    else if(page==='teams')await renderTeams(main);
+    else if(page==='profile')renderProfile(main);
+  }catch(e){main.innerHTML=`<div class="empty-state"><div class="empty-icon">⚠️</div>${e.message}</div>`;}
+}
+
+async function renderPasswords(main){
+  const [pws,users]=await Promise.all([api('GET','/passwords/mine'),api('GET','/users/list')]);
+  allUsers=users;allPasswords=pws;allPwUsers=users;
+  main.innerHTML=`
+  <div class="topbar"><div class="page-title">ჩემი პაროლები</div><button class="btn btn-primary" onclick="openAddPassword()">+ დამატება</button></div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num">${pws.length}</div><div class="stat-label">სულ პაროლი</div></div>
+    <div class="stat-card"><div class="stat-num">${pws.filter(p=>p.shared_with?.length>0).length}</div><div class="stat-label">გაზიარებული</div></div>
+    <div class="stat-card"><div class="stat-num">${users.length}</div><div class="stat-label">გუნდის წევრი</div></div>
+  </div>
+  <div style="margin-bottom:12px;"><input id="pw-search" placeholder="🔍  მოძებნე..." oninput="filterPasswords()" style="background:#fff;"/></div>
+  <div id="pw-list">${pws.length?pws.map(pw=>pwCard(pw,users)).join(''):'<div class="empty-state"><div class="empty-icon">🔑</div>პაროლები არ გაქვს!</div>'}</div>`;
+}
+
+function filterPasswords(){
+  const q=(document.getElementById('pw-search')?.value||'').toLowerCase();
+  const filtered=q?allPasswords.filter(p=>p.name.toLowerCase().includes(q)||(p.username||'').toLowerCase().includes(q)||(p.url||'').toLowerCase().includes(q)||(p.category||'').toLowerCase().includes(q)):allPasswords;
+  const list=document.getElementById('pw-list');
+  if(list)list.innerHTML=filtered.length?filtered.map(pw=>pwCard(pw,allPwUsers)).join(''):'<div class="empty-state"><div class="empty-icon">🔍</div>არაფერი მოიძებნა</div>';
+}
+
+function pwCard(pw,users){
+  const shown=showPasswords[pw.id];
+  const sharedUsers=(pw.shared_with||[]).map(id=>users.find(u=>u.id==id)).filter(Boolean);
+  const safePass=(pw.password||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  const cat=pw.category||'Other';const cm=catMap[cat]||catMap.Other;
+  return `<div class="card" id="pwcard-${pw.id}">
+    <div class="pw-row">
+      <div class="pw-icon" style="background:${cm.bg};" title="${cat}">${cm.e}</div>
+      <div class="pw-info">
+        <div class="pw-name">${pw.name}</div>
+        ${pw.username?`<div class="pw-username">${pw.username}</div>`:''}
+        ${pw.url?`<div style="font-size:11px;margin-top:2px;"><a href="${pw.url}" target="_blank" style="color:#534AB7;text-decoration:none;">🔗 ${pw.url}</a></div>`:''}
+      </div>
+      <div class="pw-actions">
+        <div class="pw-pass" onclick="togglePw(${pw.id})">${shown?pw.password:'••••••••'}</div>
+        <button class="btn btn-sm" onclick="copyText('${safePass}')">კოპი</button>
+        <button class="btn btn-sm" onclick="openShare(${pw.id})">გაზიარება</button>
+        <button class="btn btn-sm btn-danger" onclick="deletePw(${pw.id})">✕</button>
+      </div>
+    </div>
+    ${sharedUsers.length?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0;font-size:12px;color:#999;">გაზიარებულია: ${sharedUsers.map(u=>`<span class="share-tag">${u.name.split(' ')[0]}</span>`).join('')}</div>`:''}
+  </div>`;
+}
+
+function togglePw(id){showPasswords[id]=!showPasswords[id];filterPasswords();}
+function copyText(text){navigator.clipboard.writeText(text).catch(()=>{});showToast('კოპირებულია ✓');}
+
+async function deletePw(id){
+  if(!confirm('დარწმუნებული ხარ?'))return;
+  try{await api('DELETE','/passwords/'+id);showToast('წაიშალა');showPage('passwords');}catch(e){showToast(e.message,false);}
+}
+
+function openAddPassword(){
+  showModal(`<div class="modal-title">ახალი პაროლი</div>
+    <div class="form-row"><label class="form-label">სახელი *</label><input id="m-name" placeholder="e.g. Gmail, AWS"/></div>
+    <div class="form-row"><label class="form-label">URL</label><input id="m-url" placeholder="https://example.com"/></div>
+    <div class="form-row"><label class="form-label">Username / Email</label><input id="m-user" placeholder="user@example.com"/></div>
+    <div class="form-row"><label class="form-label">Password</label><input id="m-pass" type="password" placeholder="••••••••"/></div>
+    <div class="form-row"><label class="form-label">Category</label>
+      <select id="m-icon"><option value="Other">— Other —</option><option value="Email">📧 Email</option><option value="Social">💬 Social</option><option value="Work">💼 Work</option><option value="Finance">🏦 Finance</option><option value="Server">🖥️ Server</option><option value="Database">🗄️ Database</option></select>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="savePassword()">შენახვა</button></div>`);
+}
+
+async function savePassword(){
+  const name=document.getElementById('m-name').value;
+  if(!name){showToast('სახელი საჭიროა',false);return;}
+  const password=document.getElementById('m-pass').value||'',username=document.getElementById('m-user').value;
+  const url=document.getElementById('m-url').value,category=document.getElementById('m-icon').value;
+  try{await api('POST','/passwords',{name,password,username,url,category});closeModal();showToast('დაემატა ✓');showPage('passwords');}catch(e){showToast(e.message,false);}
+}
+
+async function openShare(pwId){
+  const pws=await api('GET','/passwords/mine');
+  const pw=pws.find(p=>p.id==pwId);const shared=pw?.shared_with||[];
+  let teamsData=[];try{teamsData=await api('GET','/teams');}catch(e){}
+  let html=`<div class="modal-title">"${pw?.name}" — გაზიარება</div>`;
+  if(teamsData.length){
+    html+=`<div style="font-size:12px;font-weight:600;color:#555;margin-bottom:6px;">გუნდის მიხედვით:</div>`;
+    teamsData.forEach(team=>{
+      const ids=team.members.map(m=>m.id);
+      const allCh=ids.length>0&&ids.every(id=>shared.includes(id));
+      html+=`<div style="background:#f8f8f8;border-radius:8px;padding:8px 10px;margin-bottom:6px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <input type="checkbox" id="team-cb-${team.id}" ${allCh?'checked':''} onchange="toggleTeamCb(${team.id})" style="width:16px;height:16px;accent-color:#534AB7;flex-shrink:0;"/>
+          <label for="team-cb-${team.id}" style="font-size:13px;font-weight:500;cursor:pointer;">🏷️ ${team.name}</label>
+        </div>
+        <div id="team-members-${team.id}">
+          ${team.members.map(u=>`<label class="user-check" style="padding:4px 0 4px 24px;">
+            <div class="avatar" style="width:24px;height:24px;font-size:10px;${avStyle(u.id)}">${getInitials(u.name)}</div>
+            <div style="flex:1;font-size:13px;">${u.name}</div>
+            <input type="checkbox" class="share-cb" value="${u.id}" ${shared.includes(u.id)?'checked':''}/>
+          </label>`).join('')}
+        </div>
+      </div>`;
+    });
+  }
+  const ungrouped=allUsers.filter(u=>!teamsData.some(t=>t.members.some(m=>m.id===u.id)));
+  if(ungrouped.length){
+    html+=`<div style="font-size:12px;font-weight:600;color:#555;margin:8px 0 6px;">სხვა:</div>`;
+    html+=ungrouped.map(u=>`<label class="user-check">
+      <div class="avatar" style="width:32px;height:32px;font-size:12px;${avStyle(u.id)}">${getInitials(u.name)}</div>
+      <div style="flex:1;"><div style="font-size:14px;">${u.name}</div><div style="font-size:12px;color:#777;">${u.email}</div></div>
+      <input type="checkbox" class="share-cb" value="${u.id}" ${shared.includes(u.id)?'checked':''}/>
+    </label>`).join('');
+  }
+  if(!allUsers.length)html+='<div style="padding:1rem;color:#999;font-size:13px;">სხვა იუზერები არ არიან</div>';
+  html+=`<div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveShare(${pwId})">შენახვა</button></div>`;
+  showModal(html);
+}
+
+function toggleTeamCb(teamId){const cb=document.getElementById('team-cb-'+teamId);const c=document.getElementById('team-members-'+teamId);if(c)c.querySelectorAll('.share-cb').forEach(x=>x.checked=cb.checked);}
+
+async function saveShare(pwId){
+  const checked=[...document.querySelectorAll('.share-cb:checked')].map(el=>parseInt(el.value));
+  try{await api('POST','/passwords/'+pwId+'/share',{userIds:[...new Set(checked)]});closeModal();showToast('გაზიარება განახლდა ✓');showPage('passwords');}catch(e){showToast(e.message,false);}
+}
+
+async function renderShared(main){
+  const pws=await api('GET','/passwords/shared');
+  main.innerHTML=`<div class="topbar"><div class="page-title">ჩემთან გაზიარებული</div></div>
+  ${pws.length?pws.map(pw=>{
+    const safePass=(pw.password||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+    const cat=pw.category||'Other';const cm=catMap[cat]||catMap.Other;
+    return `<div class="card">
+      <div class="pw-row">
+        <div class="pw-icon" style="background:${cm.bg};" title="${cat}">${cm.e}</div>
+        <div class="pw-info">
+          <div class="pw-name">${pw.name}</div>
+          ${pw.username?`<div class="pw-username">${pw.username}</div>`:''}
+          ${pw.url?`<div style="font-size:11px;margin-top:2px;"><a href="${pw.url}" target="_blank" style="color:#534AB7;text-decoration:none;">🔗 ${pw.url}</a></div>`:''}
+        </div>
+        <div class="pw-actions">
+          <div class="pw-pass" id="sp-${pw.id}" onclick="toggleSharedPw('sp-${pw.id}','${safePass}')">••••••••</div>
+          <button class="btn btn-sm" onclick="copyText('${safePass}')">კოპი</button>
+        </div>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0;font-size:12px;color:#999;display:flex;align-items:center;gap:6px;">
+        <div class="avatar" style="width:20px;height:20px;font-size:10px;${avStyle(pw.owner_id)}">${getInitials(pw.owner_name)}</div>
+        გამოგიგზავნა: ${pw.owner_name}
+      </div>
+    </div>`;}).join(''):'<div class="empty-state"><div class="empty-icon">🔗</div>შენთან გაზიარებული პაროლი არ არის</div>'}`;
+}
+
+function toggleSharedPw(elId,pass){const el=document.getElementById(elId);if(el)el.textContent=el.textContent==='••••••••'?pass:'••••••••';}
+
+async function renderMyTeam(main){
+  const members=await api('GET','/users/my-team');
+  if(!members.length){main.innerHTML=`<div class="topbar"><div class="page-title">ჩემი გუნდი</div></div><div class="empty-state"><div class="empty-icon">👥</div>შენ ჯერ გუნდში არ ხარ.</div>`;return;}
+  const byTeam={};members.forEach(m=>{if(!byTeam[m.team_name])byTeam[m.team_name]=[];byTeam[m.team_name].push(m);});
+  main.innerHTML=`<div class="topbar"><div class="page-title">ჩემი გუნდი</div></div>
+  ${Object.entries(byTeam).map(([tn,ms])=>`<div style="margin-bottom:1.5rem;">
+    <div style="font-size:13px;font-weight:600;color:#534AB7;margin-bottom:8px;">🏷️ ${tn}</div>
+    ${ms.map(m=>`<div class="my-team-member">
+      <div class="avatar" style="width:40px;height:40px;font-size:14px;${avStyle(m.id)}">${getInitials(m.name)}</div>
+      <div style="flex:1;"><div style="font-size:14px;font-weight:500;">${m.name}${m.id===currentUser.id?' <span style="font-size:11px;color:#999;">(შენ)</span>':''}</div><div style="font-size:12px;color:#777;">${m.email}</div></div>
+      <span class="badge ${m.role==='admin'?'badge-admin':'badge-user'}">${m.role==='admin'?'ადმინი':'იუზერი'}</span>
+    </div>`).join('')}
+  </div>`).join('')}`;
+}
+
+async function renderPending(main){
+  const pending=await api('GET','/users/pending');
+  main.innerHTML=`<div class="topbar"><div class="page-title">რეგისტრაციის მოთხოვნები</div></div>
+  ${pending.length?pending.map(u=>`<div class="pending-row">
+    <div class="avatar" style="width:40px;height:40px;font-size:14px;${avStyle(u.id)}">${getInitials(u.name)}</div>
+    <div style="flex:1;"><div style="font-size:14px;font-weight:500;">${u.name}</div><div style="font-size:12px;color:#777;">${u.email}</div>${u.teams?`<div style="font-size:11px;color:#4a3fa0;margin-top:2px;">🏷️ ${u.teams}</div>`:''}</div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm btn-success" onclick="approveUser(${u.id},'approve')">✓ დამტკიცება</button>
+      <button class="btn btn-sm btn-danger" onclick="approveUser(${u.id},'reject')">✕ უარყოფა</button>
+    </div>
+  </div>`).join(''):'<div class="empty-state"><div class="empty-icon">✅</div>მოლოდინში რეგისტრაცია არ არის</div>'}`;
+}
+
+async function approveUser(id,action){
+  try{await api('POST','/users/'+id+'/approve',{action});showToast(action==='approve'?'დადასტურდა ✓':'უარყოფილია');initApp();showPage('pending');}catch(e){showToast(e.message,false);}
+}
+
+async function renderUsers(main){
+  const users=await api('GET','/users');
+  main.innerHTML=`<div class="topbar"><div class="page-title">იუზერების მართვა</div><button class="btn btn-primary" onclick="openAddUser()">+ იუზერი</button></div>
+  <div class="card">${users.map(u=>`<div class="user-row">
+    <div class="avatar" style="width:38px;height:38px;font-size:13px;${avStyle(u.id)}">${getInitials(u.name)}</div>
+    <div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:500;">${u.name}</div><div style="font-size:12px;color:#777;">${u.email}</div>${u.teams?`<div style="font-size:11px;color:#4a3fa0;margin-top:2px;">🏷️ ${u.teams}</div>`:''}</div>
+    <span class="badge ${u.role==='admin'?'badge-admin':'badge-user'}">${u.role==='admin'?'ადმინი':'იუზერი'}</span>
+    ${u.id!==currentUser.id?`<div class="user-actions">
+      <button class="btn btn-sm" onclick="openEditUser(${u.id},'${u.name.replace(/'/g,"\\'")}','${u.email}','${u.role}')">✏️</button>
+      <button class="btn btn-sm btn-warning" onclick="openResetPassword(${u.id},'${u.name.replace(/'/g,"\\'")}')">🔑</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">✕</button>
+    </div>`:'<div style="width:100px;text-align:right;font-size:12px;color:#999;">შენ ხარ</div>'}
+  </div>`).join('')}</div>`;
+}
+
+function openAddUser(){showModal(`<div class="modal-title">ახალი იუზერი</div>
+  <div class="form-row"><label class="form-label">სახელი *</label><input id="u-name" placeholder="მაგ. ლუკა გელაშვილი"/></div>
+  <div class="form-row"><label class="form-label">ელ-ფოსტა *</label><input id="u-email" placeholder="user@company.ge"/></div>
+  <div class="form-row"><label class="form-label">პაროლი *</label><input id="u-pass" type="password" placeholder="••••••••"/></div>
+  <div class="form-row"><label class="form-label">როლი</label><select id="u-role"><option value="user">იუზერი</option><option value="admin">ადმინი</option></select></div>
+  <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveUser()">შენახვა</button></div>`);}
+
+async function saveUser(){
+  const name=document.getElementById('u-name').value,email=document.getElementById('u-email').value;
+  const password=document.getElementById('u-pass').value,role=document.getElementById('u-role').value;
+  if(!name||!email||!password){showToast('ყველა ველი შეავსე',false);return;}
+  try{await api('POST','/users',{name,email,password,role});closeModal();showToast('დაემატა ✓');showPage('users');}catch(e){showToast(e.message,false);}
+}
+
+function openEditUser(id,name,email,role){showModal(`<div class="modal-title">იუზერის რედაქტირება</div>
+  <div class="form-row"><label class="form-label">სახელი *</label><input id="e-name" value="${name}"/></div>
+  <div class="form-row"><label class="form-label">ელ-ფოსტა *</label><input id="e-email" value="${email}"/></div>
+  <div class="form-row"><label class="form-label">როლი</label><select id="e-role"><option value="user" ${role==='user'?'selected':''}>იუზერი</option><option value="admin" ${role==='admin'?'selected':''}>ადმინი</option></select></div>
+  <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveEditUser(${id})">შენახვა</button></div>`);}
+
+async function saveEditUser(id){
+  const name=document.getElementById('e-name').value,email=document.getElementById('e-email').value,role=document.getElementById('e-role').value;
+  if(!name||!email){showToast('სახელი და ელ-ფოსტა საჭიროა',false);return;}
+  try{await api('PUT','/users/'+id,{name,email,role});closeModal();showToast('განახლდა ✓');showPage('users');}catch(e){showToast(e.message,false);}
+}
+
+function openResetPassword(id,name){showModal(`<div class="modal-title">პაროლის რესეტი</div>
+  <p style="font-size:13px;color:#555;margin-bottom:1rem;">${name}-ისთვის ახალი პაროლი:</p>
+  <div class="form-row"><label class="form-label">ახალი პაროლი *</label><input id="r-pass" type="password" placeholder="მინ. 6 სიმბოლო"/></div>
+  <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-warning" onclick="doResetPassword(${id})">რესეტი</button></div>`);}
+
+async function doResetPassword(id){
+  const newPassword=document.getElementById('r-pass').value;
+  if(!newPassword||newPassword.length<6){showToast('მინიმუმ 6 სიმბოლო',false);return;}
+  try{await api('POST','/users/'+id+'/reset-password',{newPassword});closeModal();showToast('პაროლი დარესეტდა ✓');}catch(e){showToast(e.message,false);}
+}
+
+async function deleteUser(id){
+  if(!confirm('იუზერი და მისი ყველა პაროლი წაიშლება?'))return;
+  try{await api('DELETE','/users/'+id);showToast('წაიშალა');showPage('users');}catch(e){showToast(e.message,false);}
+}
+
+async function renderTeams(main){
+  const [teams,users]=await Promise.all([api('GET','/teams'),api('GET','/users')]);
+  main.innerHTML=`<div class="topbar"><div class="page-title">გუნდების მართვა</div><button class="btn btn-primary" onclick="openAddTeam()">+ გუნდი</button></div>
+  ${teams.length?teams.map(team=>`<div class="team-card">
+    <div class="team-header">
+      <div><div class="team-name">🏷️ ${team.name}</div><div style="font-size:12px;color:#777;margin-top:2px;">${team.members.length} წევრი</div></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="openEditTeam(${team.id},'${team.name.replace(/'/g,"\\'")}')">✏️</button>
+        <button class="btn btn-sm btn-primary" onclick="openManageMembers(${team.id},'${team.name.replace(/'/g,"\\'")}')">👥 წევრები</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTeam(${team.id})">✕</button>
+      </div>
+    </div>
+    <div class="team-members">${team.members.length?team.members.map(m=>`<div class="member-chip"><div class="avatar" style="width:22px;height:22px;font-size:10px;${avStyle(m.id)}">${getInitials(m.name)}</div>${m.name.split(' ')[0]}</div>`).join(''):'<span style="font-size:12px;color:#999;">წევრები არ არიან</span>'}</div>
+  </div>`).join(''):'<div class="empty-state"><div class="empty-icon">🏷️</div>გუნდები არ შექმნილა!</div>'}`;
+}
+
+function openAddTeam(){showModal(`<div class="modal-title">ახალი გუნდი</div>
+  <div class="form-row"><label class="form-label">სახელი *</label><input id="t-name" placeholder="მაგ. Developers"/></div>
+  <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveTeam()">შექმნა</button></div>`);}
+
+async function saveTeam(){
+  const name=document.getElementById('t-name').value;
+  if(!name){showToast('სახელი საჭიროა',false);return;}
+  try{await api('POST','/teams',{name});closeModal();showToast('გუნდი შეიქმნა ✓');showPage('teams');}catch(e){showToast(e.message,false);}
+}
+
+function openEditTeam(id,name){showModal(`<div class="modal-title">გუნდის სახელი</div>
+  <div class="form-row"><label class="form-label">სახელი *</label><input id="te-name" value="${name}"/></div>
+  <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveEditTeam(${id})">შენახვა</button></div>`);}
+
+async function saveEditTeam(id){
+  const name=document.getElementById('te-name').value;
+  if(!name){showToast('სახელი საჭიროა',false);return;}
+  try{await api('PUT','/teams/'+id,{name});closeModal();showToast('განახლდა ✓');showPage('teams');}catch(e){showToast(e.message,false);}
+}
+
+async function openManageMembers(teamId,teamName){
+  const [teams,users]=await Promise.all([api('GET','/teams'),api('GET','/users')]);
+  const team=teams.find(t=>t.id==teamId);const currentIds=team?.members.map(m=>m.id)||[];
+  showModal(`<div class="modal-title">"${teamName}" — წევრები</div>
+    <div style="max-height:350px;overflow-y:auto;">
+    ${users.map(u=>`<label class="user-check">
+      <div class="avatar" style="width:32px;height:32px;font-size:12px;${avStyle(u.id)}">${getInitials(u.name)}</div>
+      <div style="flex:1;"><div style="font-size:14px;">${u.name}</div><div style="font-size:12px;color:#777;">${u.email}</div></div>
+      <input type="checkbox" class="member-cb" value="${u.id}" ${currentIds.includes(u.id)?'checked':''}/>
+    </label>`).join('')}
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">გაუქმება</button><button class="btn btn-primary" onclick="saveMembers(${teamId})">შენახვა</button></div>`);}
+
+async function saveMembers(teamId){
+  const userIds=[...document.querySelectorAll('.member-cb:checked')].map(el=>parseInt(el.value));
+  try{await api('POST','/teams/'+teamId+'/members',{userIds});closeModal();showToast('წევრები განახლდა ✓');showPage('teams');}catch(e){showToast(e.message,false);}
+}
+
+async function deleteTeam(id){
+  if(!confirm('გუნდი წაიშლება?'))return;
+  try{await api('DELETE','/teams/'+id);showToast('წაიშალა');showPage('teams');}catch(e){showToast(e.message,false);}
+}
+
+function renderProfile(main){main.innerHTML=`<div class="topbar"><div class="page-title">პაროლის შეცვლა</div></div>
+  <div class="card" style="max-width:400px;">
+    <div class="form-row"><label class="form-label">ძველი პაროლი *</label><input type="password" id="cp-old" placeholder="••••••••"/></div>
+    <div class="form-row"><label class="form-label">ახალი პაროლი *</label><input type="password" id="cp-new" placeholder="მინ. 6 სიმბოლო"/></div>
+    <div class="form-row"><label class="form-label">გაიმეორე *</label><input type="password" id="cp-new2" placeholder="••••••••"/></div>
+    <button class="btn btn-primary" onclick="doChangePassword()">შეცვლა</button>
+  </div>`;}
+
+async function doChangePassword(){
+  const o=document.getElementById('cp-old').value,n=document.getElementById('cp-new').value,n2=document.getElementById('cp-new2').value;
+  if(!o||!n){showToast('ყველა ველი შეავსე',false);return;}
+  if(n!==n2){showToast('ახალი პაროლები არ ემთხვევა',false);return;}
+  if(n.length<6){showToast('მინიმუმ 6 სიმბოლო',false);return;}
+  try{await api('PUT','/users/change-password',{oldPassword:o,newPassword:n});showToast('პაროლი შეიცვალა ✓');['cp-old','cp-new','cp-new2'].forEach(id=>document.getElementById(id).value='');}catch(e){showToast(e.message,false);}
+}
+
+function showModal(html){const o=document.createElement('div');o.className='modal-overlay';o.id='modal-overlay';o.onclick=(e)=>{if(e.target===o)closeModal();};o.innerHTML=`<div class="modal">${html}</div>`;document.body.appendChild(o);}
+function closeModal(){document.getElementById('modal-overlay')?.remove();}
+
+if(token&&currentUser){initApp();}
+</script>
+</body>
+</html>
